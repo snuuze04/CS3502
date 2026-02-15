@@ -45,9 +45,23 @@ int main(int argc, char* argv[]) {
     srand(time(NULL) + producer_id);
     
     // TODO: Attach to shared memory
-    
+    shm_id = shmget(SHM_KEY, sizeof(shared_buffer_t), IPC_CREAT | 0666);
+    if (shm_id < 0) {
+	perror("shmget failed");
+	exit(1);
+    }
+
+    buffer = (shared_buffer_t*) shmat(shm_id, NULL, 0);
+    if (buffer == (void*)-1) {
+	perror("shmat failed");
+	exit(1);
+    }
+
     // TODO: Open semaphores
-    
+    empty = sem_open("/sem_empty", O_CREAT, 0644, BUFFER_SIZE);
+    full = sem_open("/sem_full", O_CREAT, 0644, 0);
+    mutex = sem_open("/sem_mutex", O_CREAT, 0644, 1);
+
     printf("Producer %d: Starting to produce %d items\n", producer_id, num_items);
     
     // TODO: Main production loop
@@ -58,17 +72,24 @@ int main(int argc, char* argv[]) {
         item.producer_id = producer_id;
         
         // TODO: Wait for empty slot
-        
+        sem_wait(empty);
+
         // TODO: Enter critical section
+	sem_wait(mutex);
 
         // TODO: Add item to buffer
+	buffer->buffer[buffer->head] = item;
+	buffer->head = (buffer->head + 1) % BUFFER_SIZE;
+	buffer->count++;
 
         printf("Producer %d: Produced value %d\n", producer_id, item.value);
         
         // TODO: Exit critical section
-        
+        sem_post(mutex);
+
         // TODO: Signal item available
-        
+        sem_post(full);
+
         // Simulate production time
         usleep(rand() % 100000);
     }
