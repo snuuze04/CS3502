@@ -55,7 +55,7 @@ void* teller_thread(void* arg) {
     int teller_id = *((int*) arg); // Extract thread ID
 
     // 2a: Initialize thread-safe random seed
-    unsigned int seed = time(NULL) ^ pthread_self();
+    unsigned int seed = time(NULL) ^ pthread_self(); // NOTE: this works in linux VM
 
     for (int i = 0; i < TRANSACTIONS_PER_THREAD; i++) {
         // 2b: Randomly select an account (0 to NUM_ACCOUNTS - 1)
@@ -84,6 +84,10 @@ void* teller_thread(void* arg) {
 // Implement main function
 int main() {
     printf("=== Phase 1: Race Conditions Demo ===\n\n");
+
+    // Performance timing START
+    struct timespec start, end;
+    clock_gettime (CLOCK_MONOTONIC, &start);
 
     // 3a: Initialize all accounts
     for (int i = 0; i < NUM_ACCOUNTS; i++) {
@@ -119,6 +123,11 @@ int main() {
         pthread_join(threads[i], NULL);
     }
 
+    // Stopping timer
+    clock_gettime (CLOCK_MONOTONIC, &end);
+
+    double execution_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1000000000.0;
+
     // 3f: Calculate and display results
     printf("\n=== Final Results ===\n");
     double actual_total = 0.0;
@@ -135,8 +144,11 @@ int main() {
     // 3g: Add race condition detection message
     if (expected_total != actual_total) {
         printf("\nRACE CONDITION DETECTED\n");
-        printf("Run the program multiple times\n");
+        printf("Run the program multiple times");
     }
+
+    // Print execution time
+    printf("\nExecution time: %f seconds\n", execution_time);
 
     return 0;
 }
